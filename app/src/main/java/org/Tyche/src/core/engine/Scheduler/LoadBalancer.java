@@ -19,7 +19,7 @@ public class LoadBalancer {
     PriorityQueue<TimedTask> time_queue;
     ReentrantLock lock;
 
-    LoadBalancer() {
+    public LoadBalancer() {
         this.lock = new ReentrantLock();
         this.odin = new FunctionAlloter();
         this.time_queue = new PriorityQueue<TimedTask>();

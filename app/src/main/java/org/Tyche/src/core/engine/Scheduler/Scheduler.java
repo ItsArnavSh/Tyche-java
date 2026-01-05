@@ -18,7 +18,7 @@ public class Scheduler {
     HashMap<PriorityMapVal, Integer> priority_map;
     private final ReentrantLock lock;
 
-    Scheduler(int allot_no) {
+    public Scheduler(int allot_no) {
         this.allot_no = allot_no;
         this.pq = new PriorityQueue<PriorityBlock>();
         this.lock = new ReentrantLock();

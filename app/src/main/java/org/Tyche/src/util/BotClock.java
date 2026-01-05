@@ -3,11 +3,12 @@ package org.Tyche.src.util;
 public class BotClock {
     long start;
 
-    BotClock() {
+    public BotClock() {
         this.start = System.currentTimeMillis();
     }
 
-    long time_elapsed() {
+    public long time_elapsed() {
         return System.currentTimeMillis() - this.start;
     }
+
 }

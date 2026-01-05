@@ -1,19 +1,19 @@
 package org.Tyche.src.entity;
 
 public enum CandleSize {
-    Sec5(5 * 1000L),
-    Sec30(30 * 1000L),
-    Min1(60 * 1000L),
-    Min15(60 * 15 * 1000L),
-    Hour1(60 * 60 * 1000L);
+    sec5(5 * 1000l),
+    sec30(30 * 1000l),
+    min1(60 * 1000l),
+    min15(60 * 15 * 1000l),
+    hour1(60 * 60 * 1000l);
 
-    private final long durationInMillis;
+    private final long durationinmillis;
 
-    CandleSize(long durationInMillis) {
-        this.durationInMillis = durationInMillis;
+    CandleSize(long durationinmillis) {
+        this.durationinmillis = durationinmillis;
     }
 
     public long get_duration_millis() {
-        return durationInMillis;
+        return durationinmillis;
     }
 }

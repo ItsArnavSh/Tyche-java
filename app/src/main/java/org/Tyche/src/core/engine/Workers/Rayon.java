@@ -12,6 +12,8 @@ import org.Tyche.src.entity.CoreAPI.StockUpdate;
 import org.Tyche.src.entity.Scheduler_Entity.PriorityBlock;
 import org.Tyche.src.entity.StrategyEntity.StartParams;
 import org.Tyche.src.internal.cache.Repository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 //We are using platform threads in java
 public class Rayon {
@@ -22,6 +24,7 @@ public class Rayon {
    Repository repo;
    StartParams r;
 
+   private final Logger logger = LoggerFactory.getLogger(Rayon.class);;
    ExecutorService executor;
 
    public Rayon(LoadBalancer lb, StockHandler sh, Scheduler sch, Repository repo) {
@@ -33,6 +36,7 @@ public class Rayon {
 
    public void BootThreads() {
       Runnable process = () -> {
+         this.logger.info("Core Spawned");
          ThreadTask();
       };
       this.cores = Runtime.getRuntime().availableProcessors();
@@ -44,22 +48,34 @@ public class Rayon {
    }
 
    private void ThreadTask() {
-      var jobs = this.scheduler.give_jobs();
-      for (var job : jobs) {
-         if (job.equals(null)) {
+      for (;;) {
+
+         var jobs = this.scheduler.give_jobs();
+
+         if (jobs.length == 0) {
             try {
+               logger.debug("No Jobs available");
                Thread.sleep(1000);
             } catch (Exception e) {
             }
-            continue;
          }
-         var is_boot = this.stock_handler.boot_check(job);
-         var funcs = this.load_balancer.give_funcs(job, is_boot);
-         for (var func : funcs) {
-            func.accept(r);
+         for (var job : jobs) {
+            if (job.equals(null)) {
+               try {
+                  logger.debug("No Jobs available");
+                  Thread.sleep(1000);
+               } catch (Exception e) {
+               }
+               continue;
+            }
+            var is_boot = this.stock_handler.boot_check(job);
+            var funcs = this.load_balancer.give_funcs(job, is_boot);
+            for (var func : funcs) {
+               func.accept(r);
+            }
+            this.stock_handler.mark_booted(job);
+            this.load_balancer.add_to_queue(job);
          }
-         this.stock_handler.mark_booted(job);
-         this.load_balancer.add_to_queue(job);
       }
    }
 

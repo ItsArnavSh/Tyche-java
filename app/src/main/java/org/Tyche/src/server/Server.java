@@ -4,6 +4,8 @@ import org.Tyche.src.core.engine.Scheduler.LoadBalancer;
 import org.Tyche.src.core.engine.Scheduler.Scheduler;
 import org.Tyche.src.core.engine.Workers.Rayon;
 import org.Tyche.src.core.engine.Workers.StockHandler;
+import org.Tyche.src.entity.CandleSize;
+import org.Tyche.src.entity.CoreAPI.BootRequest;
 import org.Tyche.src.internal.cache.Repository;
 import org.Tyche.src.util.BotClock;
 import org.slf4j.Logger;
@@ -20,7 +22,7 @@ public class Server {
 
     public Server() {
         this.lb = new LoadBalancer();
-        this.sch = new Scheduler(5);
+        this.sch = new Scheduler(1);
         this.timer = new BotClock();
         this.sh = new StockHandler(timer);
         this.repo = new Repository();
@@ -30,5 +32,15 @@ public class Server {
     public void StartServer() {
         logger.info("Booting Server");
         this.engine.BootThreads();
+        logger.info("Server initialization completed");
+    }
+
+    public void StressTest() {
+
+        String[] tickers = { "AAPL", "GOOGL", "MSFT" };
+        CandleSize[] sizes = { CandleSize.sec5, CandleSize.min1, CandleSize.hour1 };
+        BootRequest data = BootRequest.generateFakeData(tickers, sizes, 200, 150.0);
+        this.engine.boot_loader(data);
+
     }
 }

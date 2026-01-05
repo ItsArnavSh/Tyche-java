@@ -22,6 +22,7 @@ public class Scheduler {
         this.allot_no = allot_no;
         this.pq = new PriorityQueue<PriorityBlock>();
         this.lock = new ReentrantLock();
+        this.priority_map = new HashMap<>();
     }
 
     public PriorityBlock[] give_jobs() {

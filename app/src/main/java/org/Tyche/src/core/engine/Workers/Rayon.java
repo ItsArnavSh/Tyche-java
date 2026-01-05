@@ -8,7 +8,6 @@ import org.Tyche.src.core.engine.Scheduler.LoadBalancer;
 import org.Tyche.src.core.engine.Scheduler.Scheduler;
 import org.Tyche.src.entity.CoreAPI.BootRequest;
 import org.Tyche.src.entity.CoreAPI.RollRequest;
-import org.Tyche.src.entity.CoreAPI.StockUpdate;
 import org.Tyche.src.entity.Scheduler_Entity.PriorityBlock;
 import org.Tyche.src.entity.StrategyEntity.StartParams;
 import org.Tyche.src.internal.cache.Repository;
@@ -54,7 +53,6 @@ public class Rayon {
 
          if (jobs.length == 0) {
             try {
-               logger.debug("No Jobs available");
                Thread.sleep(1000);
             } catch (Exception e) {
             }
@@ -68,6 +66,7 @@ public class Rayon {
                }
                continue;
             }
+            this.logger.debug("Task assigned: " + job.name);
             var is_boot = this.stock_handler.boot_check(job);
             var funcs = this.load_balancer.give_funcs(job, is_boot);
             for (var func : funcs) {

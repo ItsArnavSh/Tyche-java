@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.PriorityQueue;
 import java.util.Set;
+import java.util.concurrent.PriorityBlockingQueue;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 
@@ -26,15 +27,15 @@ public class LoadBalancer {
         this.active_tasks = new HashMap<String, Set<CandleSize>>();
     }
 
-    ArrayList<Consumer<StartParams>> give_funcs(PriorityBlock ticker, boolean boot) {
+    public ArrayList<Consumer<StartParams>> give_funcs(PriorityBlock ticker, boolean boot) {
         if (this.active_tasks.containsKey(ticker.name)) {
             return this.odin.get_size_funcs(ticker.size, boot);
         }
         return null;
     }
 
-    void add_to_queue(String ticker_name, CandleSize size) {
-        var task = new TimedTask(size.get_duration_millis(), new PriorityBlock(size, ticker_name));
+    public void add_to_queue(PriorityBlock ticker) {
+        var task = new TimedTask(ticker.size.get_duration_millis(), ticker);
         this.lock.lock();
         try {
             this.time_queue.add(task);

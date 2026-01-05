@@ -1,7 +1,7 @@
 package org.Tyche.src.entity;
 
 public class Blocks {
-    class Candle {
+    public class Candle {
         float open, close, high, low, volume;
     }
 

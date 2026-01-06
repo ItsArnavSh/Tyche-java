@@ -24,6 +24,10 @@ public class Cache {
         this.candle_lock.lock();
         try {
             var list = candle_cache.get(ticker);
+            if (list == null) {
+                candle_cache.put(ticker, new ArrayDeque<>());
+                list = candle_cache.get(ticker);
+            }
             list.push(data);
             if (list.size() > 100) {
                 list.pollLast();

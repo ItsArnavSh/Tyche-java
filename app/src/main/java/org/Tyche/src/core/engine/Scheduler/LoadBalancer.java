@@ -24,22 +24,39 @@ public class LoadBalancer {
         this.odin = new FunctionAlloter();
         this.time_queue = new PriorityQueue<TimedTask>();
         this.active_tasks = new HashMap<String, Set<CandleSize>>();
+        Runnable bgs = () -> {
+            this.background_scheduler();
+        };
+        Thread.ofVirtual().start(bgs);
     }
 
     public ArrayList<Consumer<StartParams>> give_funcs(PriorityBlock ticker, boolean boot) {
-        if (this.active_tasks.containsKey(ticker.name)) {
-            return this.odin.get_size_funcs(ticker.size, boot);
+        System.out.println("Here");
+        this.lock.lock();
+        System.out.println("Accuired the lock");
+        try {
+            if (this.active_tasks.containsKey(ticker.name)) {
+                System.out.println("In Here");
+                return this.odin.get_size_funcs(ticker.size, boot);
+            } else {
+                return this.odin.get_size_funcs(ticker.size, true);
+            }
+        } finally {
+            System.out.println("Free From " + ticker);
+            this.lock.unlock();
         }
-        return null;
     }
 
     public void add_to_queue(PriorityBlock ticker) {
         var task = new TimedTask(ticker.size.get_duration_millis(), ticker);
+        System.out.println("Task: " + task.run_at);
         this.lock.lock();
         try {
             this.time_queue.add(task);
         } finally {
             this.lock.unlock();
+
+            System.out.println(ticker.name + " added to queue to roll");
         }
 
     }
@@ -58,20 +75,26 @@ public class LoadBalancer {
 
     void background_scheduler() {
         for (;;) {
-            long sleep_duration;
+            long sleep_duration = 0;
             this.lock.lock();
+            System.out.println("Locked in");
+            ;
             try {
                 // We see if the task is ripe
                 // If yes, then we pluck it from the tree...ahem the queue
                 var peek_res = this.time_queue.peek();
-                if (System.currentTimeMillis() >= peek_res.run_at) {
-                    var task = this.time_queue.poll();
+                System.out.println("So the queue was " + peek_res);
+                if (peek_res != null) {
+                    System.out.println("We got a runner");
+                    if (System.currentTimeMillis() >= peek_res.run_at) {
+                        var task = this.time_queue.poll();
 
-                    // We would be at this if we successfully plucked the task
-                    this.add_to_dict(task.ticker.name, task.ticker.size);
+                        // We would be at this if we successfully plucked the task
+                        this.add_to_dict(task.ticker.name, task.ticker.size);
 
+                    }
+                    sleep_duration = System.currentTimeMillis() - peek_res.run_at;
                 }
-                sleep_duration = System.currentTimeMillis() - peek_res.run_at;
             } finally {
                 this.lock.unlock();
             }

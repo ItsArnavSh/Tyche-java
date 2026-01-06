@@ -20,7 +20,14 @@ public class StockHandler {
     }
 
     void mark_booted(PriorityBlock ticker) {
-        this.active_stocks.get(ticker).bootmode = false;
+
+        var status = this.active_stocks.get(ticker);
+        if (status == null) {
+            this.active_stocks.put(ticker, new StockVal(timer.time_elapsed(), false));
+
+        } else {
+            status.bootmode = false;
+        }
     }
 
     boolean stale_check(PriorityBlock ticker) {

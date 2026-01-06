@@ -2,7 +2,7 @@ package org.Tyche.src.entity;
 
 public class Blocks {
     public static class Candle {
-        double open, close, high, low, volume;
+        public double open, close, high, low, volume;
 
         public Candle(double open, double high, double low, double close, long volume) {
             this.open = open;

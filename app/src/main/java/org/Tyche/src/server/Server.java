@@ -4,6 +4,8 @@ import org.Tyche.src.core.engine.Scheduler.LoadBalancer;
 import org.Tyche.src.core.engine.Scheduler.Scheduler;
 import org.Tyche.src.core.engine.Workers.Rayon;
 import org.Tyche.src.core.engine.Workers.StockHandler;
+import org.Tyche.src.core.producer.Producer;
+import org.Tyche.src.core.producer.StockInterface;
 import org.Tyche.src.entity.CandleSize;
 import org.Tyche.src.entity.CoreAPI.BootRequest;
 import org.Tyche.src.internal.cache.Repository;
@@ -18,6 +20,8 @@ public class Server {
     StockHandler sh;
     Repository repo;
     Rayon engine;
+    Producer prod;
+    StockInterface stockapi;
     private static final Logger logger = LoggerFactory.getLogger(Server.class);;
 
     public Server() {
@@ -27,20 +31,13 @@ public class Server {
         this.sh = new StockHandler(timer);
         this.repo = new Repository();
         this.engine = new Rayon(lb, sh, sch, repo);
-    }
+        this.stockapi = new StockInterface(engine);
+    };
 
     public void StartServer() {
         logger.info("Booting Server");
         this.engine.BootThreads();
         logger.info("Server initialization completed");
-    }
-
-    public void StressTest() {
-
-        String[] tickers = { "AAPL", "GOOGL", "MSFT" };
-        CandleSize[] sizes = { CandleSize.sec5, CandleSize.min1, CandleSize.hour1 };
-        BootRequest data = BootRequest.generateFakeData(tickers, sizes, 200, 150.0);
-        this.engine.boot_loader(data);
-
+        this.stockapi.StockProcess();
     }
 }

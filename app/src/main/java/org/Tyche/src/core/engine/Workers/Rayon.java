@@ -39,6 +39,7 @@ public class Rayon {
          ThreadTask();
       };
       this.cores = Runtime.getRuntime().availableProcessors();
+      this.cores = 2;
       this.executor = Executors.newFixedThreadPool(cores);
       System.out.print(cores);
       for (int i = 0; i < cores; i++) {
@@ -69,10 +70,14 @@ public class Rayon {
             this.logger.debug("Task assigned: " + job.name);
             var is_boot = this.stock_handler.boot_check(job);
             var funcs = this.load_balancer.give_funcs(job, is_boot);
+            this.logger.debug("Func size: " + funcs.size());
             for (var func : funcs) {
                func.accept(r);
             }
+
+            logger.info("Marking as booted");
             this.stock_handler.mark_booted(job);
+            logger.info("Adding to queue");
             this.load_balancer.add_to_queue(job);
          }
       }

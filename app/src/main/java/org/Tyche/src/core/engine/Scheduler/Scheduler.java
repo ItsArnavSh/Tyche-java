@@ -50,6 +50,10 @@ public class Scheduler {
                     var block = pq.poll();
                     PriorityMapVal temp = new PriorityMapVal(block.name, block.size);
                     var priority = this.priority_map.get(temp);
+                    if (priority == null) {
+                        this.priority_map.put(temp, 100);
+                        priority = 100;
+                    }
                     this.priority_map.put(temp, priority - 1);
                 }
             }

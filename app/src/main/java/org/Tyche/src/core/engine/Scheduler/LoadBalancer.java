@@ -1,6 +1,7 @@
 package org.Tyche.src.core.engine.Scheduler;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
@@ -88,10 +89,14 @@ public class LoadBalancer {
     public void set_boot_ticker(String name) {
         if (this.TimerStarted.contains(name))
             return;
+
         this.TimerStarted.add(name);
-        System.out.println("Booting ticker " + name);
-        var task = new TimedTask(new PriorityBlock(CandleSize.sec5, name));
-        this.time_queue.add(task);
+        var sizes = Arrays.asList(CandleSize.sec5);
+        for (var size : sizes) {
+            var task = new TimedTask(new PriorityBlock(size, name));
+            this.time_queue.add(task);
+        }
+
     }
 
     void background_scheduler() {

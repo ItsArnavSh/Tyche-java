@@ -39,7 +39,6 @@ public class Rayon {
          ThreadTask();
       };
       this.cores = Runtime.getRuntime().availableProcessors();
-      this.cores = 1;
       this.executor = Executors.newFixedThreadPool(cores);
       System.out.print(cores);
       for (int i = 0; i < cores; i++) {

@@ -3,8 +3,8 @@ package org.Tyche.src.core.engine.Scheduler;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.PriorityQueue;
 import java.util.Set;
+import java.util.concurrent.DelayQueue;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 
@@ -12,18 +12,23 @@ import org.Tyche.src.entity.CandleSize;
 import org.Tyche.src.entity.TimedTask;
 import org.Tyche.src.entity.Scheduler_Entity.PriorityBlock;
 import org.Tyche.src.entity.StrategyEntity.StartParams;
+import org.Tyche.src.util.Sleeper;
 
 public class LoadBalancer {
     HashMap<String, Set<CandleSize>> active_tasks;
     FunctionAlloter odin;
-    PriorityQueue<TimedTask> time_queue;
+    DelayQueue<TimedTask> time_queue;
     ReentrantLock lock;
+    HashSet<String> TimerStarted;
+    Sleeper sleeper;
 
     public LoadBalancer() {
         this.lock = new ReentrantLock();
         this.odin = new FunctionAlloter();
-        this.time_queue = new PriorityQueue<TimedTask>();
+        this.sleeper = new Sleeper();
+        this.time_queue = new DelayQueue<TimedTask>();
         this.active_tasks = new HashMap<String, Set<CandleSize>>();
+        this.TimerStarted = new HashSet<>();
         Runnable bgs = () -> {
             this.background_scheduler();
         };
@@ -31,32 +36,34 @@ public class LoadBalancer {
     }
 
     public ArrayList<Consumer<StartParams>> give_funcs(PriorityBlock ticker, boolean boot) {
-        System.out.println("Here");
+        // System.out.println("Here we gooo asking fot " + ticker.size);
         this.lock.lock();
-        System.out.println("Accuired the lock");
+        // System.out.println("Accuired Lock");
         try {
-            if (this.active_tasks.containsKey(ticker.name)) {
-                System.out.println("In Here");
+            if (this.is_active(ticker)) {
+                // System.out.println("Not cooked");
+                this.remove_from_active(ticker.name, ticker.size);
+                // System.out.println("Tadaaa " + this.is_active(ticker.name, ticker.size));
                 return this.odin.get_size_funcs(ticker.size, boot);
             } else {
-                return this.odin.get_size_funcs(ticker.size, true);
+
+                // System.out.println("No funcs yet");
+                // return this.odin.get_size_funcs(ticker.size, false);
+                return new ArrayList<>();
             }
         } finally {
-            System.out.println("Free From " + ticker);
             this.lock.unlock();
         }
     }
 
     public void add_to_queue(PriorityBlock ticker) {
-        var task = new TimedTask(ticker.size.get_duration_millis(), ticker);
-        System.out.println("Task: " + task.run_at);
+        System.out.println("Aaaah");
+        var task = new TimedTask(ticker);
         this.lock.lock();
         try {
             this.time_queue.add(task);
         } finally {
             this.lock.unlock();
-
-            System.out.println(ticker.name + " added to queue to roll");
         }
 
     }
@@ -66,47 +73,50 @@ public class LoadBalancer {
     }
 
     void remove_from_active(String ticker, CandleSize size) {
-        this.active_tasks.get(ticker).remove(size);
+        var tick = this.active_tasks.get(ticker);
+        if (tick != null)
+            tick.remove(size);
     }
 
-    boolean is_active(String ticker, CandleSize size) {
-        return this.active_tasks.get(ticker).contains(size);
+    boolean is_active(PriorityBlock ticker) {
+        var temp = this.active_tasks.get(ticker.name);
+        if (temp == null)
+            return false;
+        return temp.contains(ticker.size);
+    }
+
+    public void set_boot_ticker(String name) {
+        if (this.TimerStarted.contains(name))
+            return;
+        this.TimerStarted.add(name);
+        System.out.println("Booting ticker " + name);
+        var task = new TimedTask(new PriorityBlock(CandleSize.sec5, name));
+        this.time_queue.add(task);
     }
 
     void background_scheduler() {
+
         for (;;) {
-            long sleep_duration = 0;
-            this.lock.lock();
-            System.out.println("Locked in");
-            ;
             try {
-                // We see if the task is ripe
-                // If yes, then we pluck it from the tree...ahem the queue
-                var peek_res = this.time_queue.peek();
-                System.out.println("So the queue was " + peek_res);
-                if (peek_res != null) {
-                    System.out.println("We got a runner");
-                    if (System.currentTimeMillis() >= peek_res.run_at) {
-                        var task = this.time_queue.poll();
+                TimedTask task = time_queue.take(); // blocks until delay expires
 
-                        // We would be at this if we successfully plucked the task
-                        this.add_to_dict(task.ticker.name, task.ticker.size);
-
-                    }
-                    sleep_duration = System.currentTimeMillis() - peek_res.run_at;
+                lock.lock();
+                try {
+                    System.out.println("Making task available");
+                    add_to_dict(task.ticker.name, task.ticker.size);
+                } finally {
+                    lock.unlock();
                 }
-            } finally {
-                this.lock.unlock();
-            }
-            try {
-                if (sleep_duration != 0)
-                    Thread.sleep(sleep_duration);
-                else
-                    Thread.sleep(1000);
-            } catch (Exception e) {
-                System.err.print("Error in Sleeping thread");
+
+                // schedule the NEXT run
+                add_to_queue(task.ticker);
+
+                System.out.println("Added to queue " + task.ticker.name + " " + task.ticker.size);
+
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
             }
         }
-
     }
 }

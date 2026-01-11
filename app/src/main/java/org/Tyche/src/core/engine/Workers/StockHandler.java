@@ -23,16 +23,31 @@ public class StockHandler {
 
         var status = this.active_stocks.get(ticker);
         if (status == null) {
+
+            System.out.println("So it was not known");
             this.active_stocks.put(ticker, new StockVal(timer.time_elapsed(), false));
 
         } else {
+            System.out.println("So it was known");
             status.bootmode = false;
         }
     }
 
     boolean stale_check(PriorityBlock ticker) {
-        // Todo: Write this func
         return false;
-
+        /*
+         * var now = this.timer.time_elapsed();
+         * var entry = this.active_stocks.get(ticker);
+         * if (entry == null)
+         * return true;
+         * var elapsed = now - entry.time;
+         * var threshold = ticker.size.get_duration_millis() * 2;
+         * if (elapsed > threshold) {
+         * this.active_stocks.remove(ticker);
+         * return true;
+         * }
+         * // entry.time = now;
+         * return false;
+         */
     }
 }

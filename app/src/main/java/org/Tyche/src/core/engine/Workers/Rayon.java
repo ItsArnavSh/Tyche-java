@@ -35,11 +35,11 @@ public class Rayon {
 
    public void BootThreads() {
       Runnable process = () -> {
-         this.logger.info("Core Spawned");
+         // this.logger.info("Core Spawned");
          ThreadTask();
       };
       this.cores = Runtime.getRuntime().availableProcessors();
-      this.cores = 2;
+      this.cores = 1;
       this.executor = Executors.newFixedThreadPool(cores);
       System.out.print(cores);
       for (int i = 0; i < cores; i++) {
@@ -50,9 +50,11 @@ public class Rayon {
    private void ThreadTask() {
       for (;;) {
 
+         // logger.info("Asking for a job");
          var jobs = this.scheduler.give_jobs();
-
          if (jobs.length == 0) {
+
+            // logger.debug("No Jobs available");
             try {
                Thread.sleep(1000);
             } catch (Exception e) {
@@ -61,24 +63,35 @@ public class Rayon {
          for (var job : jobs) {
             if (job.equals(null)) {
                try {
-                  logger.debug("No Jobs available");
+                  // logger.debug("No Jobs available");
                   Thread.sleep(1000);
                } catch (Exception e) {
                }
                continue;
             }
-            this.logger.debug("Task assigned: " + job.name);
+            // this.logger.debug("Task assigned: " + job.name);
             var is_boot = this.stock_handler.boot_check(job);
+
+            // this.logger.debug("Boot check: " + is_boot);
             var funcs = this.load_balancer.give_funcs(job, is_boot);
-            this.logger.debug("Func size: " + funcs.size());
+            if (funcs == null || funcs.size() == 0) {
+               System.out.println("No funcs");
+               try {
+                  // logger.debug("No Jobs available");
+                  Thread.sleep(1000);
+               } catch (Exception e) {
+               }
+               continue;
+            }
+            // this.logger.debug("Func size: " + funcs.size());
             for (var func : funcs) {
                func.accept(r);
             }
 
             logger.info("Marking as booted");
             this.stock_handler.mark_booted(job);
-            logger.info("Adding to queue");
-            this.load_balancer.add_to_queue(job);
+
+            logger.info("Task Done");
          }
       }
    }
@@ -88,6 +101,7 @@ public class Rayon {
    }
 
    public void boot_loader(BootRequest breq) {
+      System.out.println("In the Boot Loader");
       var roll_these = new ArrayList<PriorityBlock>();
       for (var stock_history : breq.history) {
          var name = stock_history.name;
@@ -105,6 +119,8 @@ public class Rayon {
    }
 
    public ArrayList<PriorityBlock> roll_loader(RollRequest rreq) {
+
+      System.out.println("In the Roll Loader");
       var missing = new ArrayList<PriorityBlock>();
       var roll_these = new ArrayList<PriorityBlock>();
       for (var stock_update : rreq.update) {
@@ -118,6 +134,7 @@ public class Rayon {
             else {
                this.repo.cache.push_candle(block, stock.candle);
                roll_these.add(block);
+
             }
          }
       }
@@ -126,6 +143,11 @@ public class Rayon {
    }
 
    public void update_data(ArrayList<PriorityBlock> stocks, boolean boot) {
+      if (boot) {
+         for (var stock : stocks) {
+            this.load_balancer.set_boot_ticker(stock.name);
+         }
+      }
       this.scheduler.UpdateHeap(stocks, boot);
    }
 }

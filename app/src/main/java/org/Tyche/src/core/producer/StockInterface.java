@@ -48,6 +48,7 @@ public class StockInterface {
                 }
                 Runnable fix_missing = () -> {
                     var missing_vals = producer.GetHistoricalData(missing);
+                    System.out.println("Missing " + missing.get(0).name);
                     this.rayon.boot_loader(missing_vals);
                     this.lock.lock();
                     try {
@@ -59,7 +60,7 @@ public class StockInterface {
                 Thread.ofVirtual().start(fix_missing);
             }
             try {
-                Thread.sleep(5000);// Only query once every 5 secs for fresh data
+                Thread.sleep(1000);// Only query once every 5 secs for fresh data
             } catch (Exception e) {
             }
         }

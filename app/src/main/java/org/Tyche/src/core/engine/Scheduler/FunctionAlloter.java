@@ -19,10 +19,27 @@ public class FunctionAlloter {
         var size = CandleSize.sec5;
         F_Demo demo = new F_Demo();
         register(size, demo::Boot, demo::Roll);
+        // Todo: Insert the functions from here
+        size = CandleSize.sec30;
+        demo = new F_Demo();
+        register(size, demo::Boot, demo::Roll);
+        // Todo: Insert the functions from here
+        size = CandleSize.min1;
+        demo = new F_Demo();
+        register(size, demo::Boot, demo::Roll);
+        // Todo: Insert the functions from here
+        size = CandleSize.min15;
+        demo = new F_Demo();
+        register(size, demo::Boot, demo::Roll);
+        // Todo: Insert the functions from here
+        size = CandleSize.hour1;
+        demo = new F_Demo();
+        register(size, demo::Boot, demo::Roll);
         System.out.println(boot_func.size() + " strat function(s) have been initialized");
     };
 
     ArrayList<Consumer<StartParams>> get_size_funcs(CandleSize size, boolean boot) {
+        System.out.println("Sending " + size);
         if (boot)
             return this.boot_func.get(size);
         else

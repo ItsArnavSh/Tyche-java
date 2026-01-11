@@ -43,11 +43,15 @@ public class Scheduler {
     }
 
     public void UpdateHeap(ArrayList<PriorityBlock> tickers, boolean boot) {
+
         this.lock.lock();
         try {
             if (!boot) {
                 while (!this.pq.isEmpty()) {
                     var block = pq.poll();
+
+                    System.out
+                            .println(block.name + block.size + " Curr time: " + (System.currentTimeMillis() % 100000));
                     PriorityMapVal temp = new PriorityMapVal(block.name, block.size);
                     var priority = this.priority_map.get(temp);
                     if (priority == null) {
@@ -57,6 +61,8 @@ public class Scheduler {
                     this.priority_map.put(temp, priority - 1);
                 }
             }
+
+            // System.out.println("Size of heap: " + this.pq.size());
             for (var ticker : tickers) {
                 var temp = new PriorityMapVal(ticker.name, ticker.size);
                 var priority = 0;
